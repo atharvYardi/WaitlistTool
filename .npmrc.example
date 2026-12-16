@@ -1,0 +1,7 @@
+# Copy to .npmrc in the repo root ( .npmrc is gitignored ).
+# Use your organization's approved npm registry for proprietary packages
+# such as yardi-angular-framework-bootstrap.
+
+registry=https://YOUR-COMPANY-NPM-REGISTRY/
+strict-ssl=true
+legacy-peer-deps=true

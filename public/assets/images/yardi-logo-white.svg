@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 32" role="img" aria-label="Yardi">
+  <g fill="#FFFFFF">
+    <path d="M0 4h4.8v11.2H0z"/>
+    <path d="M4.8 0h5.4l8 22.4H10.2z"/>
+    <path d="M10.8 0h5.4v24.8H10.8z"/>
+  </g>
+  <text
+    x="28"
+    y="24.5"
+    fill="#FFFFFF"
+    font-family="Arial Black, Arial, Helvetica, sans-serif"
+    font-size="20"
+    font-weight="900"
+    font-style="italic"
+    letter-spacing="0.05em"
+  >YARDI</text>
+</svg>

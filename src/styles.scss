@@ -1,0 +1,28 @@
+/* Global styles -- same stack and order as Compliance Manager `src/styles.scss`. */
+
+@import './app/styles/variables.scss';
+
+// Bootstrap 5 ships negative margin utilities behind a flag that defaults to false, so the
+// framework's Bootstrap 4 compat layer emits no rules for the ml-n / mr-n classes. Enable it
+// before the framework import (CM does the same).
+$enable-negative-margins: true;
+
+// Framework base: Bootstrap 5.3.3 + Yardi theme, components, layout, dark theme.
+@import '../node_modules/yardi-angular-framework-bootstrap/src/framework/style/base.scss';
+
+@import './app/styles/custom.scss';
+
+/* FontAwesome's SVG-core animation CSS isn't loaded globally, so define the spin used by
+   in-progress tab icons (CM `styles.scss:24-33`). */
+@keyframes fa-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fa-spin {
+  display: inline-block;
+  animation: fa-spin 1s infinite linear;
+}

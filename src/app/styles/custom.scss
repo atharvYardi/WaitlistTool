@@ -1,0 +1,278 @@
+@import 'variables.scss';
+
+// Global classes copied from Compliance Manager `src/app/styles/custom.scss`.
+// Product-specific rules (Aspire/Virtuoso iframe hooks, CRM IQ, fieldset.affFieldSet, circle icon,
+// casefile headers, yardi-stepper) are intentionally not copied: this app has no such features.
+
+.bg-header {
+  @include gradient-x-three-colors($header-bg, $header-bg-center, 65%, $header-bg);
+}
+
+table.table-sticky-header th {
+  background: white !important;
+  position: sticky;
+  top: 65px; /* Don't forget this, required for the stickiness */
+  box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4);
+  font-size: 13px !important;
+}
+
+.fa-icon-no {
+  color: red;
+}
+
+.fa-icon-warn {
+  color: yellow;
+}
+
+.fa-icon-yes {
+  color: rgb(117, 209, 183);
+}
+
+.card-info-border {
+  &.blue:before {
+    background-color: $yardi-elevate-blue;
+  }
+
+  &.green:before {
+    background-color: #5c9d34;
+  }
+
+  &.red:before {
+    background-color: #da5406;
+  }
+
+  &:before {
+    width: 3px;
+    height: 100%;
+    content: '';
+    display: block;
+    position: absolute;
+  }
+}
+
+.selected-background {
+  background: #e6f5fa;
+  padding-top: 10px;
+  padding-right: 100px;
+  padding-left: 10px;
+  padding-bottom: 10px;
+}
+
+.not-selected {
+  padding-top: 10px;
+  padding-right: 100px;
+  padding-left: 10px;
+  padding-bottom: 10px;
+}
+
+/* CSS needed to get rid of the display: flex in order to allow for controlling the spacing of items in a card footer */
+.card .card-footer-no-flex {
+}
+
+.card-footer-no-flex:last-child {
+  border-radius: 0 0 calc(0.25rem - 1px) calc(0.25rem - 1px);
+}
+
+.card-footer-no-flex {
+  padding: 0.75rem 1.25rem;
+  background-color: var(--cm-card-footer-no-flex-bg, #ffffff);
+  border-top: 1px solid var(--cm-card-footer-no-flex-border-color, rgba(0, 0, 0, 0.125));
+}
+
+.badge-locked {
+  font-size: 0.78125rem; // CM source has the invalid literal `calc(12.5 / 16)rem`; this is the value it intends (12.5px / 16)
+  background-color: var(--cm-badge-locked-bg, #f8f9fa);
+  color: var(--cm-badge-locked-color, inherit);
+  padding: 4px 10px;
+}
+
+/*pageslide custom*/
+.pageslide {
+  .card {
+    .card-header {
+      .card-title {
+        font-size: 1.25rem !important;
+      }
+    }
+  }
+}
+
+/*yardi-table custom*/
+yardi-table {
+  &.has-yc-radio {
+    .yardi-control-radio {
+      &.custom-control.custom-radio {
+        margin-top: 0;
+      }
+    }
+  }
+
+  &.has-yc-checkbox {
+    .yardi-control-checkbox.custom-control {
+      &.custom-checkbox {
+        margin: 5px 0;
+      }
+    }
+  }
+
+  &.table-header-actions-start {
+    .table-advanced .table-header {
+      justify-content: normal;
+    }
+  }
+
+  .table-advanced table td.actions-column {
+    max-width: 300px !important;
+    min-width: 100px !important;
+    width: 200px !important;
+    text-align: center;
+  }
+}
+
+.yardi-list-td-middle {
+  .table-advanced table td {
+    vertical-align: middle;
+  }
+}
+
+/*Verification Status colours*/
+.icon-lightblue {
+  color: rgb(0, 189, 255, 1);
+}
+
+.icon-green {
+  color: $success;
+}
+
+.icon-gray {
+  color: $secondary;
+}
+
+.icon-red {
+  color: $danger;
+}
+
+/*text*/
+.lh-1 {
+  line-height: 1;
+}
+
+/* Align all form-labels with .form-group > .form-label */
+.form-label {
+  font-size: 0.825rem !important;
+}
+
+.data-group .data-label {
+  margin-bottom: 0;
+  font-size: 0.766128rem;
+}
+
+.data-group .data-value {
+  line-height: 1.15rem;
+}
+
+.text-lg {
+  font-size: 1.14rem !important;
+}
+
+// temp fix until FW bug that hid all dropdown carets is resolved
+.dropdown-toggle {
+  &::after {
+    display: inline-block;
+  }
+}
+
+.shadow-md {
+  box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 10%) !important;
+}
+
+.hyperlink {
+  cursor: pointer;
+  color: blue;
+  text-decoration: underline;
+}
+
+label.required {
+  color: #2991cd !important;
+  font-size: 0.825rem !important;
+}
+
+.customBluetext {
+  color: #2991cd;
+}
+
+.accordion > .card {
+  height: auto !important;
+}
+
+.subText {
+  font-size: 85%;
+  opacity: 0.8;
+}
+
+// Ensure confirmation dialogs opened from within pageslides appear above the pageslide stack.
+// ngb-modal-backdrop sets z-index via inline style, so !important is required to override it.
+ngb-modal-window.confirm-above-slide {
+  z-index: 2000 !important;
+}
+ngb-modal-backdrop.confirm-above-slide-bd {
+  z-index: 1999 !important;
+}
+
+.text-yellow {
+  color: #ffb13d;
+}
+
+@import './data-grid.scss';
+@import './yardi-help.scss';
+
+/* Sections inside one step card (Verify Data, Create ETL Files) are split by a rule. */
+.verify-section + .verify-section,
+ngb-alert + .verify-section {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+/* Import Settings: title, then floating-label fields at 34px height (CM list page filter bar). */
+.settings-bar ul.filter-bar {
+  margin: 0;
+  padding: 0;
+
+  .list-inline-item {
+    margin-right: 0.75rem;
+  }
+
+  .form-group.floating-label {
+    margin: 0.75rem 0 0;
+  }
+
+  .form-control,
+  .form-select,
+  yardi-control-dropdown {
+    display: block;
+    width: 11rem;
+    height: 34px;
+  }
+}
+yardi-control-dropdown.midnight-policy {
+  display: block;
+  width: 8rem;
+}
+
+yardi-control-dropdown.mandatory-bedrooms {
+  display: block;
+  width: 5rem;
+}
+
+/* Results Log scrolls inside the page card so Verify Data fits in one screen. */
+.results-log-scroll {
+  overflow: auto;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--bs-card-bg, #fff);
+  }
+}

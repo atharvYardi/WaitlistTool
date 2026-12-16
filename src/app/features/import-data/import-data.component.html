@@ -1,0 +1,239 @@
+<input #folderInput type="file" webkitdirectory multiple class="d-none" (change)="onFolderSelected($event)" />
+<input #fileInput type="file" accept=".xlsm,.xlsx,.xls" class="d-none" (change)="onFileSelected($event)" />
+
+<!-- Load from Excel (modal: modal-header / modal-body / modal-footer) -->
+<ng-template #loadFromExcelModal let-modal>
+  <div class="modal-header">
+    <h1 class="modal-title">Load from Excel</h1>
+    <button type="button" class="btn close" aria-label="Close" (click)="modal.dismiss()">
+      <fa-icon [icon]="['far', 'times']"></fa-icon>
+    </button>
+  </div>
+  <div class="modal-body">
+    <p>Load the official template file, or a folder of property files, in one step.</p>
+    <div
+      class="drop-area text-center p-4"
+      [class.drag-over]="isDragOver"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="onUploadPanelClick($event)"
+      role="button"
+      tabindex="0"
+      (keydown.enter)="triggerFolderUpload()"
+      (keydown.space)="onUploadPanelSpace($event)"
+      aria-label="Load Yardi-format Excel workbooks"
+    >
+      <fa-icon
+        [icon]="['fas', state.isImporting() ? 'spinner' : 'folder-open']"
+        [animation]="state.isImporting() ? 'spin' : undefined"
+        size="2x"
+        class="text-muted"
+      ></fa-icon>
+      <p class="mt-2 mb-0 font-weight-bold">
+        {{ state.isImporting() ? 'Loading...' : isDragOver ? 'Release to load' : 'Drag and drop a folder here' }}
+      </p>
+      <p class="text-muted text-sm mb-0">Or click here to browse.</p>
+    </div>
+    @if (state.lastFolderImport(); as folderImport) {
+      <p class="text-sm mt-3 mb-0">
+        <fa-icon [icon]="['fas', 'check-circle']" class="text-success mr-1"></fa-icon>
+        Last folder: <strong>{{ folderImport.folderLabel }}</strong> ({{ folderImport.fileCount }} files)
+      </p>
+    } @else if (state.activeBundle().fileName) {
+      <p class="text-sm mt-3 mb-0">
+        <fa-icon [icon]="['fas', 'check-circle']" class="text-success mr-1"></fa-icon>
+        Current file: <strong>{{ state.activeBundle().fileName }}</strong>
+      </p>
+    }
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Close</button>
+    <button type="button" class="btn btn-light" (click)="triggerFileUpload()" [disabled]="state.isImporting()">
+      Template File
+    </button>
+    <button type="button" class="btn btn-primary" (click)="triggerFolderUpload()" [disabled]="state.isImporting()">
+      Source Folder
+    </button>
+  </div>
+</ng-template>
+
+@if (importMessage) {
+  <compliancemanager-banner
+    [messages]="[{ message: importMessage, show: true }]"
+    [type]="importMessageType === 'error' ? 'danger' : importMessageType || 'info'"
+    [showCloseIcon]="true"
+    classes="mb-3"
+    (closed)="dismissMessage()"
+  ></compliancemanager-banner>
+}
+
+<section id="waitlist-grid-section" aria-labelledby="import-grid-heading">
+  <div class="d-flex flex-wrap align-items-center mb-2">
+    <h2 id="import-grid-heading" class="h5 mb-0 mr-3">Waitlist Applicants</h2>
+    @if (totalHighlightedCount() > 0) {
+      <button
+        type="button"
+        class="btn btn-light ml-auto"
+        [ngbTooltip]="nextHighlightButtonLabel()"
+        (click)="jumpToNextHighlightedCell()"
+      >
+        <fa-icon [icon]="['fas', 'exclamation-triangle']" class="text-danger mr-1"></fa-icon>
+        {{ totalHighlightedCount() }} {{ totalHighlightedCount() === 1 ? 'Issue' : 'Issues' }}
+        <fa-icon [icon]="['fas', 'chevron-right']" class="ml-1"></fa-icon>
+      </button>
+    } @else if (state.workflowStats().hasValidated && state.pendingDuplicates().length) {
+      <a class="btn btn-light ml-auto" routerLink="/generate-etl/review-duplicates">
+        <fa-icon [icon]="['fas', 'users']" class="text-warning mr-1"></fa-icon>
+        Review Duplicates ({{ state.pendingDuplicates().length }})
+      </a>
+    }
+  </div>
+
+  @if (pagedImport().total === 0) {
+    <p class="text-muted text-sm mb-2">
+      No rows for <strong>{{ state.activeBundle().propertyCode }}</strong> yet. Type in the blank row below or paste
+      from Excel.
+    </p>
+  }
+
+  @if (pagedImport().total > pageSizeOptions[0]) {
+    <div class="d-flex flex-wrap align-items-center mb-2">
+      <ngb-pagination
+        class="mr-3"
+        [collectionSize]="pagedImport().total"
+        [page]="pagedImport().page + 1"
+        [pageSize]="pageSize()"
+        [maxSize]="5"
+        [boundaryLinks]="true"
+        [rotate]="true"
+        (pageChange)="pageIndex.set($event - 1)"
+      ></ngb-pagination>
+      <span class="text-muted text-sm mr-3">
+        Rows {{ pagedImport().start + 1 }} to {{ pagedImport().end }} of {{ pagedImport().total }}
+      </span>
+      <label for="import-page-size" class="form-label mb-0 mr-2">Per Page</label>
+      <select id="import-page-size" class="form-select w-auto" [value]="pageSize()" (change)="onPageSizeChange($event)">
+        @for (size of pageSizeOptions; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </div>
+  }
+
+  <div #tableWrapper class="table-wrapper" appFitViewportHeight tabindex="0" (paste)="onPasteAreaPaste($event)">
+    <table class="data-table sized" [style.width.px]="sizer.totalWidth()" (paste.capture)="onTablePasteCapture($event)">
+      <colgroup>
+        <col class="row-num-col" />
+        @for (col of columns; track col.key) {
+          <col [style.width.px]="sizer.widths()[col.key]" />
+        }
+        <col class="actions-col-width" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="row-num">#</th>
+          @for (col of columns; track col.key) {
+            <th [title]="col.header" [class.required]="col.required">
+              <span class="th-label">{{ col.header }}@if (col.required) {<span class="required-mark">*</span>}</span>
+              <span
+                class="col-resizer"
+                title="Drag to resize. Double-click to fit."
+                (mousedown)="sizer.startResize($event, col.key)"
+                (dblclick)="sizer.autoFit($event, col.key)"
+              ></span>
+            </th>
+          }
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of pagedImport().rows; track importRowTrack(item); let i = $index) {
+          @let rowIndex = item.index;
+          @let displayNum = pagedImport().start + i + 1;
+          <tr [attr.data-row-index]="rowIndex" [class.entry-row]="item.isEntry">
+            <td class="row-num" [attr.title]="item.isEntry ? 'New row. Start typing to add.' : null">
+              @if (item.isEntry) {
+                <fa-icon [icon]="['fas', 'plus']"></fa-icon>
+              } @else {
+                {{ displayNum }}
+              }
+            </td>
+            @for (col of columns; track col.key) {
+              <td
+                [class.invalid]="isInvalid(rowIndex, col.key)"
+                [class.warning]="hasWarning(rowIndex, col.key)"
+                [attr.title]="hasWarning(rowIndex, col.key) && !isInvalid(rowIndex, col.key) ? 'Possible duplicate applicant: same First Name and Last Name as another row' : null"
+                [class.paste-anchor-cell]="isPasteAnchor(rowIndex, col.key)"
+                (mousedown)="onCellFocus(rowIndex, col.key)"
+              >
+                @if (col.type === 'select') {
+                  <select
+                    [ngModel]="getDisplayValue(rowIndex, col)"
+                    (ngModelChange)="onCellModelChange(rowIndex, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(rowIndex, col.key)"
+                    [attr.aria-label]="col.header"
+                  >
+                    @for (opt of col.options; track opt) {
+                      <option [value]="opt">{{ opt || '(blank)' }}</option>
+                    }
+                  </select>
+                } @else if (col.type === 'date') {
+                  <input
+                    type="datetime-local"
+                    [ngModel]="getDateInputValue(rowIndex, col)"
+                    (ngModelChange)="onCellModelChange(rowIndex, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(rowIndex, col.key)"
+                    [attr.aria-label]="col.header"
+                  />
+                } @else if (col.type === 'number') {
+                  @let text = getDisplayValue(rowIndex, col);
+                  <input
+                    type="number"
+                    [attr.title]="text.length > 30 ? text : null"
+                    [ngModel]="text"
+                    (ngModelChange)="onCellModelChange(rowIndex, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(rowIndex, col.key)"
+                    [attr.aria-label]="col.header"
+                  />
+                } @else {
+                  @let text = getDisplayValue(rowIndex, col);
+                  <input
+                    type="text"
+                    [attr.title]="text.length > 30 ? text : null"
+                    [ngModel]="text"
+                    (ngModelChange)="onCellModelChange(rowIndex, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(rowIndex, col.key)"
+                    [attr.aria-label]="col.header"
+                  />
+                }
+              </td>
+            }
+            <td class="actions-col">
+              @if (!item.isEntry) {
+                <button type="button" class="btn btn-link" (click)="state.removeImportRow(rowIndex)" aria-label="Remove row">
+                  <fa-icon [icon]="['fas', 'trash']"></fa-icon>
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (showMappingPanel && pendingInspect && pendingFile) {
+  <app-column-mapping-panel
+    [inspect]="pendingInspect"
+    [file]="pendingFile"
+    [batchFileCount]="pendingFiles?.length ?? 1"
+    [folderLabel]="pendingFolderLabel ?? ''"
+    (confirmed)="onMappingConfirmed($event)"
+    (cancelled)="onMappingCancelled()"
+  />
+}

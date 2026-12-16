@@ -1,0 +1,105 @@
+@if (importMessage) {
+  <compliancemanager-banner
+    [messages]="[{ message: importMessage, show: true }]"
+    [type]="importMessageType === 'error' ? 'danger' : importMessageType || 'info'"
+    [showCloseIcon]="true"
+    classes="mb-3"
+    (closed)="dismissMessage()"
+  ></compliancemanager-banner>
+}
+
+<section aria-labelledby="preferences-grid-heading">
+  <div class="d-flex flex-wrap align-items-center mb-2">
+    <h2 id="preferences-grid-heading" class="h5 mb-0 mr-3">Property Preference Codes</h2>
+    @if (activePreferenceRowCount() > 0) {
+      <button type="button" class="btn btn-light ml-auto" (click)="state.addPreferenceRow()">
+        <fa-icon [icon]="['fas', 'plus']" class="mr-1"></fa-icon>
+        Add Row
+      </button>
+    }
+  </div>
+
+  @if (activePreferenceRowCount() === 0) {
+    <compliancemanager-banner [messageTemplate]="emptyMessage" type="info" classes="mb-3"></compliancemanager-banner>
+    <ng-template #emptyMessage>
+      <div class="d-flex flex-wrap align-items-center" role="status">
+        <div class="flex-grow-1 mr-3">
+          No preference rows for <strong>{{ state.activeBundle().propertyCode }}</strong> yet. Add a row, or click a
+          grid cell and paste from Excel with Ctrl+V.
+        </div>
+        <button type="button" class="btn btn-light text-nowrap" (click)="state.addPreferenceRow()">Add Row</button>
+      </div>
+    </ng-template>
+  }
+
+  <div #tableWrapper class="table-wrapper" appFitViewportHeight tabindex="0" (paste)="onPasteAreaPaste($event)">
+    <table class="data-table sized" [style.width.px]="sizer.totalWidth()" (paste.capture)="onTablePasteCapture($event)">
+      <colgroup>
+        <col class="row-num-col" />
+        @for (col of columns; track col.key) {
+          <col [style.width.px]="sizer.widths()[col.key]" />
+        }
+        <col class="actions-col-width" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="row-num">#</th>
+          @for (col of columns; track col.key) {
+            <th [title]="col.header" [class.required]="col.required">
+              <span class="th-label">{{ col.header }}@if (col.required) {<span class="required-mark">*</span>}</span>
+              <span
+                class="col-resizer"
+                title="Drag to resize. Double-click to fit."
+                (mousedown)="sizer.startResize($event, col.key)"
+                (dblclick)="sizer.autoFit($event, col.key)"
+              ></span>
+            </th>
+          }
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of state.preferences(); track preferenceRowTrack($index); let i = $index) {
+          <tr [attr.data-row-index]="i">
+            <td class="row-num">{{ i + 1 }}</td>
+            @for (col of columns; track col.key) {
+              <td [class.paste-anchor-cell]="isPasteAnchor(i, col.key)" (mousedown)="onCellFocus(i, col.key)">
+                @if (col.type === 'select') {
+                  <select
+                    [ngModel]="getDisplayValue(i, col)"
+                    (ngModelChange)="onCellModelChange(i, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(i, col.key)"
+                    [attr.aria-label]="col.header"
+                  >
+                    @for (opt of col.options; track opt) {
+                      <option [value]="opt">{{ opt || '(blank)' }}</option>
+                    }
+                  </select>
+                } @else {
+                  @let text = getDisplayValue(i, col);
+                  <input
+                    type="text"
+                    [attr.title]="text.length > 30 ? text : null"
+                    [ngModel]="text"
+                    (ngModelChange)="onCellModelChange(i, col, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (focus)="onCellFocus(i, col.key)"
+                    [attr.aria-label]="col.header"
+                  />
+                }
+              </td>
+            }
+            <td class="actions-col">
+              @if (state.preferences().length > 1) {
+                <button type="button" class="btn btn-link" (click)="state.removePreferenceRow(i)" aria-label="Remove row">
+                  <fa-icon [icon]="['fas', 'trash']"></fa-icon>
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

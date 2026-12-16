@@ -1,0 +1,291 @@
+<div class="yh-toolbar">
+  <div class="yh-tabs" role="tablist">
+    <button type="button" role="tab" class="yh-tab" [class.active]="tab() === 'help'" [attr.aria-selected]="tab() === 'help'" (click)="goHome()">
+      <fa-icon [icon]="['far', 'book']"></fa-icon>
+      <span>Help</span>
+    </button>
+    <button type="button" role="tab" class="yh-tab" [class.active]="tab() === 'release'" [attr.aria-selected]="tab() === 'release'" (click)="tab.set('release')">
+      <fa-icon [icon]="['far', 'bullhorn']"></fa-icon>
+      <span>Release Updates</span>
+    </button>
+  </div>
+  <form class="yh-search" role="search" (submit)="runSearch(); $event.preventDefault()">
+    <input type="text" class="form-control" placeholder="Search" aria-label="Search help" [value]="searchText()" (input)="onSearchInput($event)" />
+    <button type="submit" class="yh-search-btn" aria-label="Search">
+      <fa-icon [icon]="['far', 'search']"></fa-icon>
+    </button>
+  </form>
+</div>
+
+<div class="yh-body">
+  @if (tab() === 'help') {
+    @if (!treeCollapsed()) {
+      <nav class="yh-tree" aria-label="Help topics">
+        <button type="button" class="yh-tree-toggle" aria-label="Hide topics" (click)="treeCollapsed.set(true)">
+          <fa-icon [icon]="['far', 'chevron-left']"></fa-icon>
+        </button>
+        <ul>
+          <li>
+            <button type="button" class="yh-tree-item" [class.active]="view() === 'home'" (click)="goHome()">
+              <fa-icon [icon]="['fas', 'house']"></fa-icon>
+              <span>Home</span>
+            </button>
+          </li>
+          @for (t of topics; track t.id) {
+            <li>
+              <button type="button" class="yh-tree-item" [attr.aria-expanded]="isExpanded(t.id)" (click)="toggleTopic(t.id)">
+                <fa-icon class="yh-chevron" [icon]="['far', isExpanded(t.id) ? 'chevron-down' : 'chevron-right']"></fa-icon>
+                <span>{{ t.title }}</span>
+              </button>
+              @if (isExpanded(t.id)) {
+                <ul>
+                  @for (a of articlesOf(t.id); track a.id) {
+                    <li>
+                      <button type="button" class="yh-tree-item yh-tree-article" [class.active]="article()?.id === a.id" (click)="openArticle(a)">
+                        <span>{{ a.title }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      </nav>
+    } @else {
+      <div class="yh-tree-collapsed">
+        <button type="button" class="yh-tree-toggle" aria-label="Show topics" (click)="treeCollapsed.set(false)">
+          <fa-icon [icon]="['far', 'chevron-right']"></fa-icon>
+        </button>
+      </div>
+    }
+  }
+
+  <div #content class="yh-content">
+    @if (tab() === 'help') {
+      <div class="yh-content-actions">
+        <button type="button" class="yh-icon-btn" aria-label="Copy link to this help" ngbTooltip="Share" (click)="share()">
+          <fa-icon [icon]="['far', 'share-from-square']"></fa-icon>
+        </button>
+        <button type="button" class="yh-icon-btn" aria-label="Print" (click)="print()">
+          <fa-icon [icon]="['far', 'print']"></fa-icon>
+        </button>
+      </div>
+    }
+
+    <div class="yh-printable">
+      @if (tab() === 'release') {
+        <h2 class="yh-content-title">
+          <fa-icon [icon]="['far', 'bullhorn']"></fa-icon>
+          <span>Release Updates</span>
+        </h2>
+        <p class="yh-lead">You are using version <strong>{{ version() }}</strong>.</p>
+      } @else {
+        @switch (view()) {
+          @case ('home') {
+            <h2 class="yh-content-title">
+              <fa-icon [icon]="['fas', 'house']"></fa-icon>
+              <span>Related Articles</span>
+            </h2>
+            <p class="yh-lead">How can we help you?</p>
+            <ng-container *ngTemplateOutlet="articleList; context: { $implicit: relatedArticles() }"></ng-container>
+          }
+          @case ('search') {
+            <h2 class="yh-content-title">
+              <button type="button" class="yh-home-btn" aria-label="Help home" (click)="goHome()">
+                <fa-icon [icon]="['fas', 'house']"></fa-icon>
+              </button>
+              <span>Search Results</span>
+            </h2>
+            @if (searchResults().length) {
+              <ng-container *ngTemplateOutlet="articleList; context: { $implicit: searchResults() }"></ng-container>
+            } @else {
+              <p class="yh-lead">No articles match "{{ searchQuery() }}".</p>
+            }
+          }
+          @case ('article') {
+            @if (article(); as a) {
+              <h2 class="yh-content-title">
+                <button type="button" class="yh-home-btn" aria-label="Help home" (click)="goHome()">
+                  <fa-icon [icon]="['fas', 'house']"></fa-icon>
+                </button>
+                <span>{{ a.title }}</span>
+              </h2>
+              <div class="yh-article">
+                @switch (a.id) {
+                  @case ('how-to-use') {
+                    <ol>
+                      <li>
+                        Go to <strong>Waitlist Data</strong>, select the property, open its <strong>Applicants</strong> tab, load Excel data,
+                        and fix highlighted cells in the grid. Paste into the grid, or use <strong>Load from Excel</strong>
+                        for the template file or a folder of property files.
+                      </li>
+                      <li>
+                        Switch to the <strong>Preferences</strong> tab and confirm every preference code used on
+                        Applicants exists for that property.
+                      </li>
+                      <li>
+                        Go to <strong>Generate ETL</strong>. On <strong>Verify Data</strong>, check the Import Settings and click
+                        <strong>Verify Data</strong>. Fix errors on Waitlist Data, then verify again. Details are in the
+                        <strong>Results Log</strong> below the verification.
+                      </li>
+                      <li>Open <strong>Create ETL Files</strong> in the side menu (unlocked after verification passes) and click <strong>Create ETL Files</strong>.</li>
+                      <li>Copy the generated CSV files into your Voyager ETL import folder. Re-run validation if source data changes.</li>
+                    </ol>
+                  }
+                  @case ('browser-requirements') {
+                    <p>
+                      Use <strong>Chrome</strong> or <strong>Edge</strong>. Creating ETL files asks you to choose an
+                      output folder, and the tool writes a subfolder for each property. Other browsers do not support
+                      folder export.
+                    </p>
+                  }
+                  @case ('mandatory-columns') {
+                    <p>
+                      Column headers in blue with a red <span class="text-danger font-weight-bold">*</span> must be
+                      filled in on every row: Property, First Name, Last Name, First Bedroom Choice, Household Size, and
+                      Application Date/Time.
+                    </p>
+                  }
+                  @case ('adding-rows') {
+                    <p>
+                      The last row of the grid is always blank. Start typing in it and a new blank row appears below.
+                      Property defaults to the selected property if you leave it empty.
+                    </p>
+                  }
+                  @case ('paste-from-excel') {
+                    <ol>
+                      <li>Copy the cells in Excel (data only, no header row).</li>
+                      <li>Click the grid cell where the <strong>first</strong> copied column should start. Use the blank last row to add new rows.</li>
+                      <li>Press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Columns fill to the right, rows fill downward.</li>
+                      <li>Property defaults to the selected property if the Property column is not included.</li>
+                    </ol>
+                  }
+                  @case ('load-from-excel') {
+                    <p>
+                      Use <strong>Load from Excel</strong> at the top right of Waitlist Data to bring in the official
+                      template file or a folder of property files. Existing data is replaced after you confirm.
+                    </p>
+                  }
+                  @case ('preference-codes') {
+                    <p>
+                      Define the preference codes for each property. Every code used on Applicants must exist on the
+                      Preferences tab for the same property, or verification will flag it.
+                    </p>
+                  }
+                  @case ('adding-pasting-preferences') {
+                    <p>
+                      Click <strong>Add Row</strong> to type a code, or click a grid cell and press <kbd>Ctrl</kbd> +
+                      <kbd>V</kbd> to paste from Excel. Columns fill to the right, rows fill downward.
+                    </p>
+                  }
+                  @case ('verify-export') {
+                    <ol>
+                      <li>On <strong>Generate ETL</strong> &gt; <strong>Verify Data</strong>, check the Import Settings for each property.</li>
+                      <li>Click <strong>Verify Data</strong>. It checks every loaded property.</li>
+                      <li>Fix highlighted cells on <strong>Waitlist Data</strong>, then verify again.</li>
+                      <li>Open <strong>Create ETL Files</strong> (locked until every property passes), click <strong>Create ETL Files</strong>, and choose an output folder (Chrome or Edge).</li>
+                    </ol>
+                  }
+                  @case ('voyager-package') {
+                    <p>
+                      On <strong>Create ETL Files</strong>, check <strong>Create Waitlist Bulk Import Package</strong> to also write a Voyager package (.pkg) into each
+                      property folder. Enter the Case ID and Created By (required) and the client details in the fields that appear.
+                    </p>
+                  }
+                  @case ('duplicate-applicants') {
+                    <p>
+                      <strong>Verify Data</strong> warns when two or more applicants in the same property have the same
+                      First Name and Last Name (case and extra spaces are ignored). The name cells are highlighted in
+                      amber on the Applicants grid and listed in the Results Log.
+                    </p>
+                    <p>
+                      Open <strong>Generate ETL &gt; Review Duplicates</strong> to compare the rows side by side. Fields
+                      that differ are highlighted, and <strong>Differences Only</strong> hides the rest.
+                    </p>
+                    <p class="mb-0">
+                      Each name is tagged <strong>Same Application Date</strong> or <strong>Different Application
+                      Dates</strong> to help you decide. Clear <strong>Keep</strong> on a row and click
+                      <strong>Remove Row</strong>, click <strong>Edit</strong> to correct values (saved to Waitlist
+                      Data), or click <strong>Skip</strong> to keep every row. A duplicate name does not block export;
+                      if names are still not reviewed, Create ETL Files asks you first.
+                    </p>
+                  }
+                  @case ('midnight-times') {
+                    <p>
+                      Voyager rejects 12:00 AM. If verification finds any, a <strong>Fix and Verify Again</strong>
+                      prompt appears under Verification.
+                    </p>
+                  }
+                  @case ('results-log') {
+                    <p>
+                      Every verification and export message is listed in the <strong>Results Log</strong> at the bottom of
+                      <strong>Generate ETL</strong> &gt; <strong>Verify Data</strong>. Filter by type, property, or message.
+                    </p>
+                  }
+                  @case ('column-validation-rules') {
+                    <div class="row align-items-end">
+                      <div class="col-12 col-md-6">
+                        <div class="form-group">
+                          <label for="rule-filter" class="form-label">Column or Rule</label>
+                          <input id="rule-filter" type="text" class="form-control" [value]="ruleQuery()" (input)="onRuleSearch($event)" autocomplete="off" />
+                        </div>
+                      </div>
+                      <div class="col-12 col-md-3">
+                        <div class="form-group">
+                          <button type="button" class="btn btn-light" [disabled]="!ruleQuery()" (click)="ruleQuery.set('')">Clear</button>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-muted text-sm mb-1" aria-live="polite">{{ filteredRules().length }} of {{ rules.length }}</p>
+                    <table class="table table-sm mb-0">
+                      <thead>
+                        <tr>
+                          <th scope="col" class="w-25">Column</th>
+                          <th scope="col">Validation</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (rule of filteredRules(); track rule.column) {
+                          <tr>
+                            <td>{{ rule.column }}</td>
+                            <td>{{ rule.validation }}</td>
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td colspan="2" class="text-muted">No rules match "{{ ruleQuery() }}".</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                }
+              </div>
+            }
+          }
+        }
+      }
+    </div>
+
+    <div class="yh-footer">
+      <span>Version {{ version() }}</span>
+      <span>&copy;{{ year }} Yardi Systems, LLC. All Rights Reserved.</span>
+    </div>
+  </div>
+</div>
+
+<ng-template #articleList let-articles>
+  <ul class="yh-article-list">
+    @for (a of articles; track a.id) {
+      <li>
+        <button type="button" class="yh-article-link" (click)="openArticle(a)">
+          <fa-icon [icon]="['far', 'file-lines']"></fa-icon>
+          <span>
+            <span class="yh-article-name">{{ a.title }}</span>
+            <span class="yh-article-source">{{ topicTitle(a.topicId) }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</ng-template>

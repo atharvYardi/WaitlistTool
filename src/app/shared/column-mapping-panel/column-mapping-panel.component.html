@@ -1,0 +1,216 @@
+<pageslide
+  class="pageslide-fullscreen-lg-down"
+  [open]="true"
+  [side]="'right'"
+  [size]="slideSize"
+  [zindex]="1050"
+  [backdrop]="true"
+  [avoidClickOutside]="true"
+  [showCloseButton]="false"
+  ariaLabelledby="mapping-title"
+  (openChange)="onOpenChange($event)"
+>
+  <div class="card shadow-sm h-100">
+    <div class="card-header">
+      <h1 id="mapping-title" class="card-title">Map Client Columns</h1>
+      <div class="card-actions">
+        <button type="button" class="btn close" (click)="cancel()" aria-label="Close">
+          <fa-icon [icon]="['far', 'times']"></fa-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted">
+        @if (batchFileCount > 1) {
+          Sample: <strong>{{ inspect.fileName }}</strong> |
+          <strong>{{ batchFileCount }}</strong> files in <strong>{{ folderLabel }}</strong>
+        } @else {
+          File: <strong>{{ inspect.fileName }}</strong>
+        }
+      </p>
+
+      <div class="progress mb-1" role="progressbar" aria-label="Mapped import columns" [attr.aria-valuenow]="importProgressPercent" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" [style.width.%]="importProgressPercent"></div>
+      </div>
+      <p class="text-sm mb-3">
+        {{ mappedImportCount }} of {{ importEntries.length }} import columns mapped
+        @if (unmappedImportCount > 0) {
+          | <span class="text-warning-emphasis">{{ unmappedImportCount }} unmapped</span>
+        }
+      </p>
+
+      @if (missingRequired.length > 0) {
+        <ngb-alert [dismissible]="false" type="danger" class="d-flex align-items-center">
+          <span>
+            Map required fields:
+            @for (key of missingRequired; track key) {
+              <strong>{{ targetLabel(key, importColumns) }}</strong>@if (!$last) {, }
+            }
+          </span>
+        </ngb-alert>
+      }
+
+      @if (mappingPhase === 'quick' && canImport) {
+        <ngb-alert [dismissible]="false" type="success" class="d-flex align-items-center">
+          <fa-icon [icon]="['fas', 'check-circle']" class="icon-success mr-2"></fa-icon>
+          <span>
+            <strong>Ready to import.</strong>
+            {{ mappedImportCount }} columns mapped automatically.
+            @if (skippedImportEntries.length > 0) {
+              {{ skippedImportEntries.length }} will be skipped (optional or unknown).
+            }
+          </span>
+        </ngb-alert>
+        @if (skippedImportEntries.length > 0) {
+          <h2 class="h6">Skipped Client Columns</h2>
+          <ul>
+            @for (entry of skippedImportEntries; track entry.sourceIndex) {
+              <li>{{ entry.sourceHeader }}</li>
+            }
+          </ul>
+        }
+      }
+
+      @if (mappingPhase === 'advanced') {
+        <div class="row">
+          <div class="col-12 col-md-6">
+            <div class="form-group">
+              <label for="import-sheet" class="form-label">Data Sheet</label>
+              <select id="import-sheet" class="form-select" [(ngModel)]="importSheetName" (ngModelChange)="onSheetsChanged()">
+                @for (sheet of inspect.sheetNames; track sheet) {
+                  <option [value]="sheet">{{ sheet }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="form-group">
+              <label for="pref-sheet" class="form-label">Preferences Sheet</label>
+              <select id="pref-sheet" class="form-select" [(ngModel)]="preferenceSheetName" (ngModelChange)="onSheetsChanged()">
+                <option value="">None</option>
+                @for (sheet of inspect.sheetNames; track sheet) {
+                  <option [value]="sheet">{{ sheet }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <details class="mb-3">
+          <summary>Saved Mapping Profiles</summary>
+          <div class="row mt-2">
+            <div class="col-12 col-md-5">
+              <div class="form-group">
+                <label for="saved-profile" class="form-label">Load Profile</label>
+                <select id="saved-profile" class="form-select" [ngModel]="selectedProfileId" (ngModelChange)="onProfileSelected($event)">
+                  <option value="">Select profile...</option>
+                  @for (profile of profiles; track profile.id) {
+                    <option [value]="profile.id">{{ profile.name }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="form-group">
+                <label for="profile-name" class="form-label">Profile Name</label>
+                <input id="profile-name" type="text" class="form-control" [(ngModel)]="profileName" />
+              </div>
+            </div>
+            <div class="col-12 col-md-3 d-flex align-items-end">
+              <div class="form-group">
+                <button type="button" class="btn btn-light" (click)="saveProfile()">Save</button>
+                @if (selectedProfileId) {
+                  <button type="button" class="btn btn-light ml-2" (click)="deleteSelectedProfile()">
+                    <fa-icon [icon]="['fas', 'trash']"></fa-icon>
+                    <span class="visually-hidden">Delete</span>
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <ul ngbNav #mappingNav="ngbNav" class="nav-tabs" [(activeId)]="activeTab" [destroyOnHide]="false">
+          <li ngbNavItem="import">
+            <a ngbNavLink>Import ({{ importEntries.length }})</a>
+            <ng-template ngbNavContent>
+              <ng-container *ngTemplateOutlet="mappingTable; context: { entries: visibleImportEntries, columns: importColumns, showRequired: true }"></ng-container>
+            </ng-template>
+          </li>
+          <li ngbNavItem="preferences">
+            <a ngbNavLink>Preferences ({{ preferenceEntries.length }})</a>
+            <ng-template ngbNavContent>
+              @if (preferenceEntries.length === 0) {
+                <p class="text-muted mt-3">No preference columns on the selected sheet.</p>
+              } @else {
+                <ng-container *ngTemplateOutlet="mappingTable; context: { entries: visiblePreferenceEntries, columns: preferenceColumns, showRequired: false }"></ng-container>
+              }
+            </ng-template>
+          </li>
+        </ul>
+        <div class="d-flex align-items-end mt-3 mb-2">
+          <div class="form-group mb-0 mr-2">
+            <label for="list-filter" class="form-label">Show</label>
+            <select id="list-filter" class="form-select" [(ngModel)]="listFilter">
+              <option value="attention">Unmapped Only</option>
+              <option value="all">All Columns</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-light" (click)="runAutoMatch()">Auto-Match</button>
+        </div>
+        <div [ngbNavOutlet]="mappingNav"></div>
+      }
+    </div>
+
+    <div class="card-footer">
+      <div class="card-actions">
+        <button type="button" class="btn btn-light" (click)="cancel()">Cancel</button>
+        @if (mappingPhase === 'quick' && canImport) {
+          <button type="button" class="btn btn-light ml-2" (click)="runAutoMatch()">Re-Run Auto-Match</button>
+          <button type="button" class="btn btn-light ml-2" (click)="openAdvancedMapping()">Review or Edit Mapping</button>
+          <button type="button" class="btn btn-primary ml-2" (click)="confirmImport()">
+            {{ batchFileCount > 1 ? 'Import ' + batchFileCount + ' Properties' : 'Import Now' }}
+          </button>
+        } @else if (mappingPhase === 'advanced') {
+          @if (canImport) {
+            <button type="button" class="btn btn-light ml-2" (click)="mappingPhase = 'quick'">Back to Summary</button>
+          }
+          <button type="button" class="btn btn-primary ml-2" [disabled]="!canImport" (click)="confirmImport()">
+            {{ batchFileCount > 1 ? 'Import ' + batchFileCount + ' Properties' : 'Import With Mapping' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</pageslide>
+
+<ng-template #mappingTable let-entries="entries" let-columns="columns" let-showRequired="showRequired">
+  <table class="table table-sm mt-2">
+    <thead>
+      <tr>
+        <th scope="col">Client Column</th>
+        <th scope="col">Tool Field</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of entries; track entry.sourceIndex) {
+        <tr [class.table-warning]="!entry.targetKey">
+          <td [attr.title]="entry.sourceHeader">{{ entry.sourceHeader }}</td>
+          <td>
+            <select class="form-select" [(ngModel)]="entry.targetKey" [attr.aria-label]="'Tool field for ' + entry.sourceHeader">
+              <option value="">Skip This Column</option>
+              @for (col of columns; track col.key) {
+                <option [value]="col.key">{{ col.header }}{{ showRequired && col.required ? ' *' : '' }}</option>
+              }
+            </select>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="2" class="text-muted">All columns are mapped.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>

@@ -1,0 +1,27 @@
+// Variables -- need to be first (before the framework import).
+// Copied from Compliance Manager `src/app/styles/variables.scss`.
+// (CM's `@media (max-height: 768px) { $font-size-base: .8rem !important }` is a Sass no-op and is not copied.)
+$font-size-base: 0.88rem;
+
+$font-weight-base: 600;
+$font-weight-bold: 700;
+
+//$body-color:     rgba(0,0,0,.87) !default;
+$body-color: #212121;
+$text-color: $body-color;
+$card-cap-bg: #ffffff;
+
+$kpi-yellow: #f3c239;
+$kpi-red: #c3392e;
+$kpi-green: #1ead67;
+$kpi-light-red: #d19894;
+$kpi-light-green: #94d1b4;
+
+$yardi-elevate-blue: #0072ce;
+
+$header-bg-center: #00bcfe;
+
+$primary: #0072ce;
+$success: #1ead67;
+$warning: #f3c239;
+$danger: #c3392e;

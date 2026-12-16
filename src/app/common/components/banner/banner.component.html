@@ -1,0 +1,46 @@
+@if (messages.length > 0 && !messageTemplate && !isClosed) {
+  <div [ngClass]="classes">
+    @for (item of messages; track item.message) {
+      <ngb-alert [dismissible]="false" [type]="type" class="d-flex align-items-center mb-0">
+        @if (item.show && item.clickFunction) {
+          <a class="flex-grow-1" (click)="item.clickFunction()" [innerHTML]="item.message"></a>
+        }
+        @if (item.show && !item.clickFunction) {
+          <p class="flex-grow-1 mb-0" [innerHTML]="item.message"></p>
+        }
+        @if (showCloseIcon) {
+          <button type="button" class="banner-dismiss-btn ms-2 flex-shrink-0" (click)="onClose()" aria-label="Close">
+            <fa-icon [icon]="['far', 'times']"></fa-icon>
+          </button>
+        }
+      </ngb-alert>
+    }
+  </div>
+}
+
+@if (messageTemplate && !isClosed) {
+  <div [ngClass]="classes">
+    <ngb-alert [dismissible]="false" [type]="type" class="d-flex align-items-center mb-0">
+      @if (type == 'success') {
+        <fa-icon [icon]="['fas', 'thumbs-up']" class="icon-info mr-2 flex-shrink-0"></fa-icon>
+      }
+      @if (type == 'info') {
+        <fa-icon [icon]="['far', 'info-circle']" class="icon-info mr-2 flex-shrink-0"></fa-icon>
+      }
+      @if (type == 'danger') {
+        <fa-icon [icon]="['fas', 'exclamation-triangle']" class="icon-danger mr-2 flex-shrink-0"></fa-icon>
+      }
+      @if (type == 'warning') {
+        <fa-icon [icon]="['fas', 'exclamation-triangle']" class="icon-warning mr-2 flex-shrink-0"></fa-icon>
+      }
+      <span class="flex-grow-1">
+        <ng-container [ngTemplateOutlet]="messageTemplate"></ng-container>
+      </span>
+      @if (showCloseIcon) {
+        <button type="button" class="banner-dismiss-btn ms-2 flex-shrink-0" (click)="onClose()" aria-label="Close">
+          <fa-icon [icon]="['far', 'times']"></fa-icon>
+        </button>
+      }
+    </ngb-alert>
+  </div>
+}

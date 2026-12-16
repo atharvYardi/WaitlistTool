@@ -1,0 +1,232 @@
+<div class="card shadow-sm">
+  <div class="card-header">
+    <h2 class="card-title">Review Duplicates</h2>
+    @if (counts().total) {
+      <div class="card-actions text-sm text-muted">
+        {{ counts().total - counts().pending }} of {{ counts().total }} reviewed
+      </div>
+    }
+  </div>
+
+  <div class="card-body">
+    @if (!counts().total) {
+      <compliancemanager-banner [messageTemplate]="emptyMessage" type="success" classes="mb-0"></compliancemanager-banner>
+      <ng-template #emptyMessage>No possible duplicate applicants.</ng-template>
+    } @else {
+      <div class="row">
+        <div class="col-12 col-lg-4 col-xl-3 mb-3 mb-lg-0">
+          <div class="d-flex align-items-center mb-2">
+            <h3 class="h6 mb-0">Names</h3>
+            <div class="form-check form-switch mb-0 ml-auto">
+              <input
+                id="show-reviewed"
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                [checked]="showReviewed()"
+                (change)="showReviewed.set(!showReviewed())"
+              />
+              <label class="form-check-label text-sm" for="show-reviewed">Show Reviewed</label>
+            </div>
+          </div>
+          <div class="list-group duplicate-list">
+            @for (item of visibleGroups(); track item.group.key) {
+              <button
+                type="button"
+                class="list-group-item list-group-item-action"
+                [class.active]="selected()?.group?.key === item.group.key"
+                (click)="select(item)"
+              >
+                <div class="d-flex align-items-center">
+                  <span class="font-weight-bold text-truncate">{{ name(item) }}</span>
+                  @if (item.reviewed) {
+                    <fa-icon class="ml-auto text-success" [icon]="['fas', 'check-circle']" title="Reviewed"></fa-icon>
+                  }
+                </div>
+                <div class="text-sm">
+                  @if (state.isMultiProperty()) {
+                    {{ item.group.propertyCode }} &bull;
+                  }
+                  Rows {{ item.group.gridRows.join(', ') }}
+                </div>
+                <span class="badge mt-1" [class]="'match-' + item.match">{{ matchLabels[item.match] }}</span>
+              </button>
+            } @empty {
+              <p class="text-sm text-muted mb-0">All names have been reviewed.</p>
+            }
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-8 col-xl-9">
+          @if (selected(); as item) {
+            <div class="d-flex flex-wrap align-items-center mb-2">
+              <h3 class="h5 mb-0 mr-2">{{ name(item) }}</h3>
+              <span class="badge mr-2" [class]="'match-' + item.match">{{ matchLabels[item.match] }}</span>
+              @if (item.reviewed) {
+                <span class="badge text-bg-success">Reviewed</span>
+              }
+              <div class="form-check form-switch mb-0 ml-auto">
+                <input
+                  id="differences-only"
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="differencesOnly()"
+                  (change)="differencesOnly.set(!differencesOnly())"
+                />
+                <label class="form-check-label" for="differences-only">
+                  Differences Only ({{ differenceCount() }})
+                </label>
+              </div>
+            </div>
+
+            <div class="table-responsive compare-table-wrapper">
+              <table class="table table-sm compare-table mb-0" [class.editing]="editing()">
+                <thead>
+                  <tr>
+                    <th scope="col" class="field-col">Field</th>
+                    @for (row of item.rows; track $index) {
+                      <th scope="col" [class.removing]="!keep()[$index]">
+                        <span>Row {{ item.group.gridRows[$index] }}</span>
+                        @if (!item.reviewed && !editing()) {
+                          <div class="form-check mb-0 mt-1">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              [id]="'keep-' + $index"
+                              [checked]="keep()[$index]"
+                              [disabled]="busy()"
+                              (change)="toggleKeep($index)"
+                            />
+                            <label class="form-check-label font-weight-normal" [for]="'keep-' + $index">Keep</label>
+                          </div>
+                        }
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (field of fields(); track field.key) {
+                    @let col = column(field.key);
+                    <tr [class.differs]="field.differs" [class.key-field]="field.key === 'dtApplication'">
+                      <th scope="row" class="field-col">{{ field.header }}</th>
+                      @for (value of field.values; track $index; let r = $index) {
+                        <td [class.removing]="!editing() && !keep()[r]">
+                          @if (editing()) {
+                            @if (col.type === 'select') {
+                              <select
+                                class="form-select"
+                                (change)="onEdit(item, r, field.key, $event)"
+                                [attr.aria-label]="field.header + ', row ' + item.group.gridRows[r]"
+                              >
+                                @for (opt of col.options; track opt) {
+                                  <option [value]="opt" [selected]="opt === editValue(item.rows[r], field.key)">
+                                    {{ opt || '(blank)' }}
+                                  </option>
+                                }
+                              </select>
+                            } @else if (col.type === 'date') {
+                              <input
+                                class="form-control"
+                                type="datetime-local"
+                                [value]="editValue(item.rows[r], field.key)"
+                                (change)="onEdit(item, r, field.key, $event)"
+                                [attr.aria-label]="field.header + ', row ' + item.group.gridRows[r]"
+                              />
+                            } @else if (col.type === 'number') {
+                              <input
+                                class="form-control"
+                                type="number"
+                                [value]="editValue(item.rows[r], field.key)"
+                                (change)="onEdit(item, r, field.key, $event)"
+                                [attr.aria-label]="field.header + ', row ' + item.group.gridRows[r]"
+                              />
+                            } @else {
+                              <input
+                                class="form-control"
+                                type="text"
+                                [value]="editValue(item.rows[r], field.key)"
+                                (change)="onEdit(item, r, field.key, $event)"
+                                [attr.aria-label]="field.header + ', row ' + item.group.gridRows[r]"
+                              />
+                            }
+                          } @else {
+                            {{ value || '-' }}
+                          }
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td [attr.colspan]="item.rows.length + 1" class="text-muted">These rows have no differences.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-end mt-3">
+              @if (editing()) {
+                <span class="text-sm text-muted mr-auto">Changes are saved to Waitlist Data as you edit.</span>
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="finishEditing()">Done</button>
+              } @else {
+                <button type="button" class="btn btn-light" [disabled]="busy()" (click)="startEditing()">Edit</button>
+                @if (item.reviewed) {
+                  <button type="button" class="btn btn-light ml-2" [disabled]="busy()" (click)="reopen()">
+                    Review Again
+                  </button>
+                } @else {
+                  <button type="button" class="btn btn-light ml-2" [disabled]="busy()" (click)="skip()">Skip</button>
+                  <span
+                    [ngbTooltip]="removeCount() === 0 ? 'Clear Keep on the rows to remove.' : 'Keep at least one row.'"
+                    [disableTooltip]="removeCount() > 0 && removeCount() < item.rows.length"
+                  >
+                    <button
+                      type="button"
+                      class="btn btn-primary ml-2"
+                      [disabled]="busy() || removeCount() === 0 || removeCount() === item.rows.length"
+                      (click)="removeUnchecked()"
+                    >
+                      {{ removeCount() > 1 ? 'Remove ' + removeCount() + ' Rows' : 'Remove Row' }}
+                    </button>
+                  </span>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <compliancemanager-aff-waitlist-buttons
+    [showBack]="true"
+    backLabel="Back to Verify Data"
+    [buttonsTemplate]="nextButton"
+    (backOutput)="goBack()"
+  ></compliancemanager-aff-waitlist-buttons>
+  <ng-template #nextButton>
+    <span [ngbTooltip]="'Run Verify Data first. Every property must pass.'" [disableTooltip]="state.canCreateEtl()">
+      <button type="button" class="btn btn-light ml-2" [disabled]="!state.canCreateEtl()" (click)="goNext()">
+        Next: Create ETL Files
+      </button>
+    </span>
+  </ng-template>
+</div>
+
+<ng-template #confirmModal let-modal>
+  <div class="modal-header">
+    <h1 class="modal-title">Remove Duplicate Rows</h1>
+    <button type="button" class="btn close" aria-label="Close" (click)="modal.dismiss()">
+      <fa-icon [icon]="['far', 'times']"></fa-icon>
+    </button>
+  </div>
+  <div class="modal-body">
+    <p>{{ confirmText() }}</p>
+    <p class="text-muted text-sm mb-0">Removed rows are left out of the ETL files.</p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.dismiss()">Cancel</button>
+    <button type="button" class="btn btn-primary" (click)="modal.close(true)">Remove</button>
+  </div>
+</ng-template>

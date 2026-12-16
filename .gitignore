@@ -1,0 +1,63 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Compiled output
+/dist
+/release
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+
+# Chromium / IDE noise at repo root (not source)
+/debug.log
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Company npm registry config (keep a local .npmrc; do not commit)
+.npmrc
+
+# Local tooling / generated ETL output (not part of the app)
+.tools/
+**/ETL_*.CSV
+**/ETL_*.csv
+
+# Legacy non-Angular artifacts (do not re-add)
+*.py
+design-*.html
+design-*.js
+design-*.css
+excel_analysis.txt
+excel_metadata.json
+vba_code.txt

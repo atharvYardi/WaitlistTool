@@ -1,0 +1,161 @@
+/*
+ * Editable data grid (Applicants and Preferences). CM edits tabular data with `yardi-control-*` cells inside a
+ * Bootstrap `.table`; those controls need the framework backend services, so the cells here are plain
+ * `input.form-control` / `select.form-select` elements. Colors come from the Bootstrap theme variables.
+ */
+body.col-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.table-wrapper {
+  overflow: auto;
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-card-bg);
+}
+
+table.data-table {
+  width: 100%;
+  margin-bottom: 0;
+  font-size: $font-size-base;
+  white-space: nowrap;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th,
+  td {
+    border-right: 1px solid var(--bs-border-color);
+    border-bottom: 1px solid var(--bs-border-color);
+    vertical-align: middle;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0.5rem 0.625rem;
+    text-align: left;
+    font-weight: $font-weight-bold;
+    background-color: var(--bs-tertiary-bg);
+    border-bottom: 2px solid var(--bs-border-color);
+  }
+
+  td:not(.row-num):not(.actions-col) {
+    padding: 0;
+    min-width: 120px;
+    max-width: 220px;
+    overflow: hidden;
+  }
+
+  /* Widths come from the `colgroup` (GridColumnSizer): fit to content, resizable from the header edge. */
+  &.sized {
+    table-layout: fixed;
+
+    col.row-num-col {
+      width: 44px;
+    }
+
+    col.actions-col-width {
+      width: 40px;
+    }
+
+    td:not(.row-num):not(.actions-col) {
+      min-width: 0;
+      max-width: none;
+    }
+
+    thead th:not(.row-num):not(.actions-col) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 0.875rem;
+    }
+
+    tbody td input {
+      text-overflow: ellipsis;
+    }
+  }
+
+  .col-resizer {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+    z-index: 1;
+
+    &:hover {
+      background-color: var(--bs-primary);
+      opacity: 0.5;
+    }
+  }
+
+  .row-num {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 44px;
+    min-width: 44px;
+    padding: 0.5rem 0.25rem;
+    text-align: center;
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  thead th.row-num {
+    z-index: 4;
+  }
+
+  /* Mandatory column header, as CM affrentchange2 "New Tenant Rent": blue text with a bold red asterisk. */
+  thead th.required {
+    color: #2991cd !important;
+
+    .required-mark {
+      color: red;
+      font-weight: bold;
+    }
+  }
+
+  .actions-col {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    text-align: center;
+  }
+
+  tbody tr:hover td:not(.invalid) {
+    background-color: var(--bs-primary-bg-subtle);
+  }
+
+  tbody td input,
+  tbody td select {
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--bs-body-color);
+    font: inherit;
+
+    &:focus {
+      background-color: var(--bs-card-bg);
+      box-shadow: inset 0 0 0 2px var(--bs-primary) !important;
+      outline: none;
+    }
+  }
+
+  td.warning:not(.invalid) {
+    background-color: var(--bs-warning-bg-subtle);
+    box-shadow: inset 3px 0 0 var(--bs-warning);
+  }
+
+  td.invalid {
+    background-color: var(--bs-danger-bg-subtle);
+    box-shadow: inset 3px 0 0 var(--bs-danger);
+
+    input,
+    select {
+      color: var(--bs-danger-text-emphasis);
+    }
+  }
+}

@@ -1,0 +1,122 @@
+<div class="d-flex flex-wrap align-items-center mb-2">
+  <h3 id="results-log-heading" class="h5 mb-0">Results Log</h3>
+  @if (rows().length > 0) {
+    <span class="text-muted text-sm ml-auto">{{ filteredRows().length }} of {{ rows().length }} Entries</span>
+  }
+</div>
+
+@if (rows().length === 0) {
+  <compliancemanager-banner [messageTemplate]="emptyMessage" type="info" classes="mb-0"></compliancemanager-banner>
+  <ng-template #emptyMessage>
+    No results yet.
+  </ng-template>
+} @else {
+  <div class="row align-items-end">
+    <div class="col-12 col-md-3">
+      <div class="form-group">
+        <label for="log-type" class="form-label">Type</label>
+        <yardi-control-dropdown
+          id="log-type"
+          name="logType"
+          [items]="typeOptions()"
+          idProp="id"
+          displayProp="name"
+          [clearable]="false"
+          [searchable]="false"
+          [ngModel]="typeFilter()"
+          (ngModelChange)="setTypeFilter($event)"
+        ></yardi-control-dropdown>
+      </div>
+    </div>
+    <div class="col-12 col-md-3">
+      <div class="form-group">
+        <label for="log-property" class="form-label">Property</label>
+        <yardi-control-dropdown
+          id="log-property"
+          name="logProperty"
+          [items]="propertyOptions()"
+          idProp="id"
+          displayProp="name"
+          [clearable]="false"
+          [ngModel]="propertyFilter()"
+          (ngModelChange)="setPropertyFilter($event)"
+        ></yardi-control-dropdown>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="form-group">
+        <label for="log-message" class="form-label">Message</label>
+        <input
+          id="log-message"
+          type="text"
+          class="form-control"
+          autocomplete="off"
+          [ngModel]="messageFilter()"
+          (ngModelChange)="setMessageFilter($event)"
+        />
+      </div>
+    </div>
+    <div class="col-12 col-md-2">
+      <div class="form-group">
+        <button type="button" class="btn btn-light" [disabled]="!hasFilters()" (click)="clearFilters()">
+          Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (filteredRows().length === 0) {
+    <compliancemanager-banner
+      [messages]="[{ message: 'No entries match the selected filters.', show: true }]"
+      type="info"
+      classes="mb-0"
+    ></compliancemanager-banner>
+  } @else {
+    <div class="table-responsive results-log-scroll" appFitViewportHeight [minFitHeight]="160">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th scope="col" class="text-nowrap">Date/Time</th>
+            <th scope="col">Type</th>
+            <th scope="col">Property</th>
+            <th scope="col">Message</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pagedRows(); track $index) {
+            <tr>
+              <td class="text-nowrap">{{ row.timestamp | date: 'MM/dd/yyyy h:mm:ss a' }}</td>
+              <td class="text-nowrap">
+                <fa-icon [icon]="typeIcon(row.type)" [class]="typeClass(row.type) + ' mr-1'"></fa-icon>
+                {{ typeLabel(row.type) }}
+              </td>
+              <td class="text-nowrap">{{ row.property || '-' }}</td>
+              <td>{{ row.message }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (filteredRows().length > pageSizeOptions[0]) {
+      <div class="d-flex flex-wrap align-items-center mt-3">
+        <ngb-pagination
+          class="mr-3"
+          [collectionSize]="filteredRows().length"
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [maxSize]="5"
+          [boundaryLinks]="true"
+          [rotate]="true"
+          (pageChange)="page.set($event)"
+        ></ngb-pagination>
+        <label for="log-page-size" class="form-label mb-0 mr-2">Per Page</label>
+        <select id="log-page-size" class="form-select w-auto" [value]="pageSize()" (change)="setPageSize($event)">
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+          }
+        </select>
+      </div>
+    }
+  }
+}

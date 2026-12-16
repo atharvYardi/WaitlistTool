@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+
+/* Skip link: visible only while focused (framework layout.scss "skip to main content"). */
+.skip-to-main {
+  position: absolute;
+  left: -9999px;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: var(--bs-card-bg);
+
+  &:focus {
+    left: 0;
+    top: 0;
+  }
+}
+
+/* Brand: white mark plus product name in a light weight, as the CM header logo. */
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.yardi-header .navbar-brand img.brand-mark {
+  width: auto;
+  height: 28px;
+  max-height: 28px;
+}
+
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Pinned so it takes no layout space; FitViewportHeightDirective reserves its height below the page card. */
+.credit-footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 0.25rem 1rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+}

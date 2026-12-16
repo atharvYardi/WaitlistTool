@@ -1,0 +1,137 @@
+<a href="#maincontent" class="skip-to-main" (click)="skipToMain(); $event.preventDefault()">Skip to main content</a>
+
+<header>
+  <nav id="header" class="yardi-header navbar navbar-expand-lg flex-md-row navbar-dark bg-header" aria-label="Main navigation">
+    <div class="navbar-brand pr-2 mr-0">
+      <a routerLink="/source-data" tabindex="0" class="brand-link" [attr.aria-label]="baseTitle + ' Homepage'">
+        <img class="brand-mark" src="assets/logo-v-white.svg" alt="" />
+        <span class="brand-name">{{ baseTitle }}</span>
+      </a>
+    </div>
+
+    <button
+      id="mobile-menu-toggle-button"
+      type="button"
+      class="navbar-toggler"
+      aria-label="Open navigation menu"
+      [attr.aria-expanded]="!isCollapsed"
+      placement="bottom"
+      ngbTooltip="Open navigation menu"
+      (click)="toggleMobileMenu()"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="navbar-collapse" id="navbar">
+      <ul class="nav navbar-nav mr-auto menus">
+        @for (item of menus; track item.route) {
+          @if (!item.children) {
+            <li class="nav-item">
+              <a tabindex="0" role="button" class="nav-link" [routerLink]="item.route" routerLinkActive="active" [attr.aria-label]="item.label">
+                <span>{{ item.label }}</span>
+              </a>
+            </li>
+          } @else {
+            <li class="nav-item" ngbDropdown #dropdownItem [autoClose]="'outside'" #myDrop="ngbDropdown">
+              <a
+                href="#"
+                tabindex="0"
+                role="button"
+                class="nav-link"
+                [class.active]="myDrop.isOpen() || isRouteActive(item.route)"
+                [attr.aria-label]="item.label"
+                ngbDropdownToggle
+                (click)="$event.preventDefault()"
+              >
+                <span>{{ item.label }}</span>
+              </a>
+              <ul ngbDropdownMenu>
+                @for (child of item.children; track child.route) {
+                  <li>
+                    <a ngbDropdownItem [routerLink]="child.route" [attr.aria-label]="child.label" (click)="myDrop.close()">
+                      <span>{{ child.label }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        }
+      </ul>
+
+      <ul class="navbar-nav button-icons float-right">
+        <li class="nav-item help-button">
+          <a
+            id="yardi-help-menu-item"
+            tabindex="0"
+            role="button"
+            class="nav-link"
+            href="#"
+            (click)="openHelp(); $event.preventDefault()"
+            aria-label="Help"
+            ngbTooltip="Help"
+          >
+            <fa-icon [icon]="['fas', 'circle-question']"></fa-icon>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a tabindex="0" class="nav-link cursor-default" aria-disabled="true" [attr.title]="createdByLabel">
+            <span class="hidden-xs">{{ userInitials }}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- navbar menu on mobile -->
+    <div
+      class="navbar-collapse-mobile"
+      [ngbCollapse]="isCollapsed"
+      [attr.aria-hidden]="isCollapsed"
+      [attr.tabindex]="isCollapsed ? -1 : ''"
+    >
+      <div class="navbar-collapse-mobile-header">
+        <button
+          id="mobile-menu-close-button"
+          type="button"
+          class="btn btn-icon"
+          aria-label="Close navigation menu"
+          placement="bottom"
+          ngbTooltip="Close navigation menu"
+          (click)="toggleMobileMenu()"
+        >
+          <fa-icon [icon]="['far', 'times']"></fa-icon>
+        </button>
+      </div>
+      <div class="mobile-navbar-contents">
+        <ul class="navbar-nav mr-auto menus">
+          @for (item of menus; track item.route) {
+            @for (link of item.children ?? [item]; track link.route) {
+              <li class="nav-item">
+                <a
+                  class="nav-link"
+                  [routerLink]="link.route"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  [attr.aria-label]="link.label"
+                >
+                  <span>{{ link.label }}</span>
+                </a>
+              </li>
+            }
+          }
+          <li class="nav-item">
+            <a class="nav-link" href="#" aria-label="Help" (click)="openHelp(); $event.preventDefault()">
+              <span>Help</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main id="maincontent" tabindex="-1">
+  <router-outlet />
+</main>
+
+<div class="credit-footer" role="contentinfo">Created by Lokesh Meshram</div>

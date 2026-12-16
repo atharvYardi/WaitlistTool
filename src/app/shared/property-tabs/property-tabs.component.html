@@ -1,0 +1,67 @@
+<div class="d-flex flex-wrap align-items-end mb-3">
+  <div class="form-group mr-2 mb-0">
+    <label for="property-select" class="form-label">{{ toolbarTitle }}</label>
+    <div class="d-flex align-items-center">
+      <button type="button" class="btn btn-light mr-1" [disabled]="activeIndex <= 0" (click)="selectPrevious()" aria-label="Previous property">
+        <fa-icon [icon]="['far', 'chevron-left']"></fa-icon>
+      </button>
+      <div class="property-select">
+        <yardi-control-dropdown
+          id="property-select"
+          name="propertySelect"
+          [items]="options()"
+          idProp="index"
+          displayProp="label"
+          [clearable]="false"
+          [searchable]="false"
+          placeholder="Select Property"
+          [ngModel]="activeIndex"
+          (ngModelChange)="onPropertyPicked($event)"
+        ></yardi-control-dropdown>
+      </div>
+      <button type="button" class="btn btn-light ml-1" [disabled]="activeIndex >= bundles.length - 1" (click)="selectNext()" aria-label="Next property">
+        <fa-icon [icon]="['far', 'chevron-right']"></fa-icon>
+      </button>
+      <span class="text-muted text-sm ml-2 text-nowrap" aria-live="polite">{{ activeIndex + 1 }} of {{ bundles.length }}</span>
+    </div>
+  </div>
+  <div class="form-group mr-2 mb-0">
+    <label for="property-filter" class="form-label">Show</label>
+    <div class="property-filter">
+      <yardi-control-dropdown
+        id="property-filter"
+        name="propertyFilter"
+        [items]="filterOptions()"
+        idProp="id"
+        displayProp="name"
+        [clearable]="false"
+        [searchable]="false"
+        [ngModel]="listFilter()"
+        (ngModelChange)="listFilter.set($event)"
+      ></yardi-control-dropdown>
+    </div>
+  </div>
+
+  @if (showToolbar) {
+    <div class="ml-auto d-flex align-items-center">
+      @if (showAddProperty) {
+        <button type="button" class="btn btn-light ml-2" (click)="onAddProperty()">
+          <fa-icon [icon]="['fas', 'plus']" class="mr-1"></fa-icon>
+          Add Property
+        </button>
+      }
+      @if (showRemoveProperty) {
+        <button
+          type="button"
+          class="btn btn-light ml-2"
+          [disabled]="!canRemoveProperty()"
+          (click)="onRemoveActiveProperty()"
+          [ngbTooltip]="canRemoveProperty() ? '' : 'At least one property must remain.'"
+        >
+          <fa-icon [icon]="['fas', 'trash']" class="mr-1"></fa-icon>
+          Remove Property
+        </button>
+      }
+    </div>
+  }
+</div>

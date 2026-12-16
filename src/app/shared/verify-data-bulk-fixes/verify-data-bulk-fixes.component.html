@@ -1,0 +1,99 @@
+@if (state.missingHouseholdSizeIssueCount() > 0) {
+  <compliancemanager-banner [messageTemplate]="householdMessage" type="warning" classes="mb-3"></compliancemanager-banner>
+}
+
+@if (state.missingBedroomSize1IssueCount() > 0) {
+  <compliancemanager-banner [messageTemplate]="bedroomMessage" type="warning" classes="mb-3"></compliancemanager-banner>
+}
+
+@if (state.longCommentIssueCount() > 0) {
+  <compliancemanager-banner [messageTemplate]="commentMessage" type="warning" classes="mb-3"></compliancemanager-banner>
+}
+
+<ng-template #householdMessage>
+  <div class="d-flex flex-wrap align-items-center" role="alert">
+    <div class="flex-grow-1 mr-3">
+      <strong>
+        {{ state.missingHouseholdSizeIssueCount() }}
+        {{ state.missingHouseholdSizeIssueCount() === 1 ? 'row is' : 'rows are' }} missing Household Size.
+      </strong>
+      Set all missing values to 1.
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary text-nowrap"
+      [disabled]="state.isVerifying()"
+      (click)="fixHouseholdSize()"
+    >
+      <fa-icon
+        [icon]="['fas', state.isVerifying() ? 'spinner' : 'users']"
+        [animation]="state.isVerifying() ? 'spin' : undefined"
+        class="mr-1"
+      ></fa-icon>
+      {{ state.isVerifying() ? 'Fixing...' : 'Set to 1 and Verify Again' }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #bedroomMessage>
+  <div class="d-flex flex-wrap align-items-center" role="alert">
+    <div class="flex-grow-1 mr-3">
+      <strong>
+        {{ state.missingBedroomSize1IssueCount() }}
+        {{ state.missingBedroomSize1IssueCount() === 1 ? 'row is' : 'rows are' }} missing First Bedroom Choice.
+      </strong>
+      Choose a bedroom size (0–9 BR) for all missing rows.
+    </div>
+    <div class="d-flex align-items-center">
+      <label for="default-bedroom-size" class="form-label mb-0 mr-2 text-nowrap">Set To</label>
+      <yardi-control-dropdown
+        id="default-bedroom-size"
+        name="defaultBedroomSize"
+        class="mandatory-bedrooms mr-2"
+        [items]="bedroomItems"
+        idProp="id"
+        displayProp="name"
+        [clearable]="false"
+        [searchable]="false"
+        [disabled]="state.isVerifying()"
+        [ngModel]="bedroomSize()"
+        (ngModelChange)="bedroomSize.set($event)"
+      ></yardi-control-dropdown>
+      <button
+        type="button"
+        class="btn btn-primary text-nowrap"
+        [disabled]="state.isVerifying()"
+        (click)="fixBedroomSize()"
+      >
+        <fa-icon
+          [icon]="['fas', state.isVerifying() ? 'spinner' : 'table']"
+          [animation]="state.isVerifying() ? 'spin' : undefined"
+          class="mr-1"
+        ></fa-icon>
+        {{ state.isVerifying() ? 'Fixing...' : 'Fix and Verify Again' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #commentMessage>
+  <div class="d-flex flex-wrap align-items-center" role="alert">
+    <div class="flex-grow-1 mr-3">
+      <strong>
+        {{ state.longCommentIssueCount() }}
+        {{ state.longCommentIssueCount() === 1 ? 'comment exceeds' : 'comments exceed' }}
+        {{ commentMaxLength }} characters.
+      </strong>
+      Truncate from the end and keep the first {{ commentMaxLength }} characters (General Waiting List Comment, Event
+      Comments, and Comment 1–10).
+    </div>
+    <button type="button" class="btn btn-primary text-nowrap" [disabled]="state.isVerifying()" (click)="fixComments()">
+      <fa-icon
+        [icon]="['fas', state.isVerifying() ? 'spinner' : 'pen']"
+        [animation]="state.isVerifying() ? 'spin' : undefined"
+        class="mr-1"
+      ></fa-icon>
+      {{ state.isVerifying() ? 'Fixing...' : 'Truncate and Verify Again' }}
+    </button>
+  </div>
+</ng-template>

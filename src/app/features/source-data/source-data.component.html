@@ -1,0 +1,90 @@
+<breadcrumb></breadcrumb>
+<div page-header-position class="page-header"></div>
+
+<div class="container-fluid">
+  <div class="card mt-4 ml-2 mr-2">
+    <div class="card-header">
+      <h1 class="card-title">Waitlist Data</h1>
+      <div class="card-actions">
+        <button
+          type="button"
+          class="btn btn-light"
+          [attr.aria-expanded]="importOptionsOpen()"
+          (click)="toggleImportOptions()"
+        >
+          <fa-icon [icon]="['fas', 'file-excel']" class="mr-1"></fa-icon>
+          Load from Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <app-property-tabs
+        [bundles]="state.propertyBundles()"
+        [activeIndex]="state.activePropertyIndex()"
+        (activeIndexChange)="onActivePropertyChange($event)"
+        (addProperty)="onAddProperty()"
+        (removeProperty)="onRemoveProperty($event)"
+      />
+
+      <!-- CM `aff-waitinglist`: the record's card names it in the header and holds its tabs. -->
+      <div class="card shadow-sm property-card mb-0">
+        <div class="card-header">
+          <h2 class="card-title">
+            <fa-icon [icon]="['fas', 'building']" class="text-primary mr-2"></fa-icon>
+            {{ state.activeBundle().propertyCode }}
+          </h2>
+        </div>
+
+        <!-- Tab headers only; both panels stay mounted (hidden) so scroll, paging and paste anchors survive. -->
+        <ul
+          ngbNav
+          class="nav-tabs mt-2 px-3"
+          [activeId]="state.dataTab()"
+          (navChange)="selectTab($event.nextId)"
+          [attr.aria-label]="state.activeBundle().propertyCode + ' data'"
+        >
+          @for (tab of tabs; track tab.id) {
+            <li [ngbNavItem]="tab.id">
+              <a ngbNavLink>
+                {{ tab.label }}
+                <span class="badge text-bg-light ml-1" [attr.aria-label]="count(tab.id) + ' rows'">{{ count(tab.id) }}</span>
+                @if (tab.id === 'applicants' && badges().issues > 0) {
+                  <span class="badge text-bg-danger ml-1" [attr.title]="badges().issues + ' highlighted cell(s) to fix'">
+                    {{ badges().issues }}
+                  </span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+
+        <div class="card-body">
+          <div role="tabpanel" aria-label="Applicants" [hidden]="state.dataTab() !== 'applicants'">
+            <app-import-data [(importSourcesOpen)]="importOptionsOpen" />
+          </div>
+          <div role="tabpanel" aria-label="Preferences" [hidden]="state.dataTab() !== 'preferences'">
+            <app-preferences />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (state.dataTab() === 'applicants') {
+      <compliancemanager-aff-waitlist-buttons
+        [showNext]="true"
+        nextLabel="Next: Preferences"
+        (nextOutput)="selectTab('preferences')"
+      ></compliancemanager-aff-waitlist-buttons>
+    } @else {
+      <compliancemanager-aff-waitlist-buttons
+        [showBack]="true"
+        backLabel="Back to Applicants"
+        [showNext]="true"
+        nextLabel="Next: Generate ETL"
+        (nextOutput)="goToGenerateEtl()"
+        (backOutput)="selectTab('applicants')"
+      ></compliancemanager-aff-waitlist-buttons>
+    }
+  </div>
+</div>

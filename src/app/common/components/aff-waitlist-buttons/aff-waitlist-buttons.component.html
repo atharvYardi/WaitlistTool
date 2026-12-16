@@ -1,0 +1,19 @@
+<div class="card-footer-no-flex sticky-bottom shadow-sm-top" style="z-index: 10;">
+  <div class="d-flex flex-row">
+    @if (showBack) {
+      <button type="button" class="btn btn-light" [disabled]="disabled" aria-label="Go Back" (click)="backOutput.emit()">
+        {{ backLabel }}
+      </button>
+    }
+    <div class="ml-auto">
+      @if (buttonsTemplate) {
+        <ng-container [ngTemplateOutlet]="buttonsTemplate"></ng-container>
+      }
+      @if (showNext) {
+        <button type="button" class="btn btn-primary ml-2" [disabled]="disabled" aria-label="Next" (click)="nextOutput.emit()">
+          {{ nextLabel }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,23 @@
+.drop-area {
+  border: 2px dashed var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+
+  &:hover,
+  &:focus-visible,
+  &.drag-over {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+  }
+}
+
+/* The blank last row used to add applicants. */
+tr.entry-row td {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.paste-anchor-cell {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}

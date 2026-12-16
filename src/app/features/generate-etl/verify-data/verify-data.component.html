@@ -1,0 +1,130 @@
+<div class="card shadow-sm">
+  <div class="card-header">
+    <h2 class="card-title">Verify Data</h2>
+  </div>
+
+  <div class="card-body">
+    @if (!state.hasImportData()) {
+      <compliancemanager-banner [messageTemplate]="noDataMessage" type="info" classes="mb-3"></compliancemanager-banner>
+      <ng-template #noDataMessage>
+        Load applicants on <a routerLink="/source-data">Waitlist Data</a> first.
+      </ng-template>
+    }
+
+    <section class="verify-section settings-bar" aria-labelledby="settings-heading">
+      <div class="d-flex flex-wrap align-items-center">
+        <h3 id="settings-heading" class="h5 mb-0 mr-3 text-nowrap">Import Settings</h3>
+        <ul class="list-inline filter-bar d-flex flex-wrap align-items-end mb-0" aria-labelledby="settings-heading">
+          @if (state.isMultiProperty()) {
+            <li class="list-inline-item">
+              <div class="form-group floating-label">
+                <label for="setting-property">Property</label>
+                <yardi-control-dropdown
+                  id="setting-property"
+                  name="settingProperty"
+                  [items]="propertyItems()"
+                  [clearable]="false"
+                  [searchable]="false"
+                  [ngModel]="state.activePropertyIndex()"
+                  (ngModelChange)="state.setActivePropertyIndex($event)"
+                ></yardi-control-dropdown>
+              </div>
+            </li>
+          }
+          <li class="list-inline-item">
+            <div class="form-group floating-label">
+              <label for="setting-agent">Agent</label>
+              <input
+                id="setting-agent"
+                type="text"
+                class="form-control"
+                [value]="state.importSettings().agent"
+                (change)="onSettingChange('agent', $event)"
+              />
+            </div>
+          </li>
+          <li class="list-inline-item">
+            <div class="form-group floating-label">
+              <label for="setting-source">Source</label>
+              <input
+                id="setting-source"
+                type="text"
+                class="form-control"
+                [value]="state.importSettings().source"
+                (change)="onSettingChange('source', $event)"
+              />
+            </div>
+          </li>
+          <li class="list-inline-item">
+            <div class="form-group floating-label">
+              <label for="setting-contact">First Contact Type</label>
+              <yardi-control-dropdown
+                id="setting-contact"
+                name="settingContact"
+                [items]="contactTypeItems"
+                [clearable]="false"
+                [searchable]="false"
+                [ngModel]="state.importSettings().firstContactType"
+                (ngModelChange)="state.updateImportSetting('firstContactType', $event)"
+              ></yardi-control-dropdown>
+            </div>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center ml-auto mt-2">
+          @if (state.workflowStats().hasValidated) {
+            @if (state.workflowStats().allValid && duplicateCount) {
+              <span class="badge text-bg-warning">Passed with Warnings</span>
+            } @else if (state.workflowStats().allValid) {
+              <span class="badge text-bg-success">Passed</span>
+            } @else {
+              <span class="badge text-bg-danger">Issues Found</span>
+            }
+          } @else {
+            <span class="badge text-bg-light">Not Run</span>
+          }
+          <button
+            type="button"
+            class="btn btn-primary ml-2"
+            (click)="verifyData()"
+            [disabled]="busy || !state.hasImportData()"
+          >
+            {{ busy ? 'Verifying...' : 'Verify Data' }}
+          </button>
+        </div>
+      </div>
+
+      @if (state.workflowStats().hasValidated && !state.workflowStats().allValid) {
+        <p class="text-sm mt-2 mb-0">
+          {{ issuePropertyCount }} of {{ state.propertyBundles().length }}
+          {{ state.propertyBundles().length === 1 ? 'property has' : 'properties have' }} issues. Fix the highlighted
+          cells on <a routerLink="/source-data">Waitlist Data</a>.
+        </p>
+      } @else if (state.workflowStats().allValid && duplicateCount) {
+        <p class="text-sm mt-2 mb-0">
+          {{ duplicateLabel }}
+          <a href="#" (click)="reviewDuplicates(); $event.preventDefault()">Review Duplicates</a>
+        </p>
+      }
+      <app-midnight-fix (fixed)="onMidnightFixed()" />
+      <app-verify-data-bulk-fixes (fixed)="onBulkDataFixed()" />
+    </section>
+
+    <section class="verify-section" aria-labelledby="results-log-heading">
+      <app-results-log />
+    </section>
+  </div>
+
+  <compliancemanager-aff-waitlist-buttons
+    [showBack]="true"
+    backLabel="Back to Waitlist Data"
+    [buttonsTemplate]="nextButton"
+    (backOutput)="goBack()"
+  ></compliancemanager-aff-waitlist-buttons>
+  <ng-template #nextButton>
+    <span [ngbTooltip]="'Run Verify Data first. Every property must pass.'" [disableTooltip]="state.canCreateEtl()">
+      <button type="button" class="btn btn-light ml-2" [disabled]="!state.canCreateEtl()" (click)="goNext()">
+        {{ duplicateCount ? 'Next: Review Duplicates' : 'Next: Create ETL Files' }}
+      </button>
+    </span>
+  </ng-template>
+</div>

@@ -1,0 +1,112 @@
+<div class="card shadow-sm">
+  <div class="card-header">
+    <h2 class="card-title">Create ETL Files</h2>
+  </div>
+
+  <div class="card-body">
+    @if (!state.canCreateEtl()) {
+      <ngb-alert [dismissible]="false" type="warning" class="d-flex align-items-center mb-0">
+        <fa-icon class="mr-2" [icon]="['fas', 'lock']"></fa-icon>
+        <span class="flex-grow-1 mr-3">Verify the data before creating ETL files.</span>
+        <a class="btn btn-light text-nowrap" [routerLink]="verifyUrl">Go to Verify Data</a>
+      </ngb-alert>
+    } @else if (duplicateCount) {
+      <ngb-alert [dismissible]="false" type="warning" class="d-flex align-items-center mb-0">
+        <fa-icon class="mr-2" [icon]="['fas', 'exclamation-triangle']"></fa-icon>
+        <span class="flex-grow-1 mr-3">
+          {{ duplicateCount }} possible duplicate {{ duplicateCount === 1 ? 'name is' : 'names are' }} not reviewed.
+        </span>
+        <a class="btn btn-light text-nowrap" [routerLink]="reviewUrl">Review Duplicates</a>
+      </ngb-alert>
+    }
+
+    <!-- CM pattern: an option is a yardi-control-checkbox; its fields show inline once it is checked. -->
+    <section class="verify-section" aria-label="Waitlist Bulk Import Package">
+      <yardi-control-checkbox
+        name="writePackageWithEtl"
+        [ngModel]="state.writePackageWithEtl()"
+        (ngModelChange)="setPackageEnabled($event)"
+      >
+        Create Waitlist Bulk Import Package
+      </yardi-control-checkbox>
+
+      @if (state.writePackageWithEtl()) {
+        <div class="row mt-2 package-fields">
+          <div class="col-12 col-md-3">
+            <div class="form-group mb-0">
+              <label for="pkg-case-id" class="form-label required">Case ID</label>
+              <input
+                id="pkg-case-id"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="showPackageErrors && !state.packageCaseId().trim()"
+                [value]="state.packageCaseId()"
+                (input)="onPackageFieldChange('caseId', $event)"
+              />
+            </div>
+          </div>
+          <div class="col-12 col-md-3">
+            <div class="form-group mb-0">
+              <label for="pkg-created-by" class="form-label required">Created By</label>
+              <input
+                id="pkg-created-by"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="showPackageErrors && !state.packageCreatedBy().trim()"
+                [value]="state.packageCreatedBy()"
+                (input)="onPackageFieldChange('createdBy', $event)"
+              />
+            </div>
+          </div>
+          <div class="col-12 col-md-3">
+            <div class="form-group mb-0">
+              <label for="pkg-client-id" class="form-label">Client ID</label>
+              <input
+                id="pkg-client-id"
+                type="text"
+                class="form-control"
+                [value]="state.packageClientId()"
+                (input)="onPackageFieldChange('clientId', $event)"
+              />
+            </div>
+          </div>
+          <div class="col-12 col-md-3">
+            <div class="form-group mb-0">
+              <label for="pkg-client-name" class="form-label">Client Name</label>
+              <input
+                id="pkg-client-name"
+                type="text"
+                class="form-control"
+                [value]="state.packageClientName()"
+                (input)="onPackageFieldChange('clientName', $event)"
+              />
+            </div>
+          </div>
+        </div>
+        @if (showPackageErrors && !packageDetailsComplete()) {
+          <p class="text-danger text-sm mt-2 mb-0">Enter Case ID and Created By to create the package.</p>
+        }
+      }
+    </section>
+  </div>
+
+  <compliancemanager-aff-waitlist-buttons
+    [showBack]="true"
+    backLabel="Back to Review Duplicates"
+    [buttonsTemplate]="createButton"
+    (backOutput)="goBack()"
+  ></compliancemanager-aff-waitlist-buttons>
+  <ng-template #createButton>
+    <span [ngbTooltip]="'Run Verify Data first. Every property must pass.'" [disableTooltip]="state.canCreateEtl()">
+      <button
+        type="button"
+        class="btn btn-primary ml-2"
+        (click)="createCsvFiles()"
+        [disabled]="isGenerating || !state.canCreateEtl()"
+      >
+        {{ isGenerating ? 'Creating...' : 'Create ETL Files' }}
+      </button>
+    </span>
+  </ng-template>
+</div>
+
