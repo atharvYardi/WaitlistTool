@@ -1,7 +1,8 @@
 {
   "name": "waitlist-app",
   "version": "0.0.0",
-  "description": "Affordable Waiting List ETL Tool (Angular)",  "main": "electron-main.js",
+  "description": "Affordable Waiting List ETL Tool (Angular)",
+  "main": "electron-main.js",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -78,6 +79,7 @@
     "interactjs": "^1.10.0",
     "intl-tel-input": "^17.0.16",
     "jquery": "^3.3.1",
+    "jszip": "^3.10.2",
     "localforage": "^1.10.0",
     "lodash": "^4.17.11",
     "moment": "^2.29.4",

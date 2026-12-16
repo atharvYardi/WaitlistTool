@@ -864,19 +864,32 @@ export class WaitlistStateService {
       this.log(`[${output.propertyCode}] Starting ETL file generation...`, 'info');
     });
 
-    if (!this.etlExportService.isFileSystemAccessSupported()) {
-      this.log('Folder selection is not supported in this browser. Use Chrome or Edge to save ETL files.', 'error');
+    const packages = this.buildPackagesForOutputs(outputs);
+    if (packages === null) {
       return false;
+    }
+
+    if (!this.etlExportService.isFileSystemAccessSupported()) {
+      const hint = this.etlExportService.folderExportBlockedMessage();
+      this.log(hint, 'warning');
+      const zipName = await this.etlExportService.downloadOutputsAsZip(outputs, packages);
+      this.log(
+        `Downloaded "${zipName}" with one subfolder per property. Unzip before Voyager ETL import or .pkg load.`,
+        'success'
+      );
+      if (packages.length) {
+        this.log(
+          `Voyager package(s) included: ${packages.map(p => p.fileName).join(', ')}`,
+          'success'
+        );
+      }
+      this.log('Waitlist ETL files have been created successfully.', 'success');
+      return true;
     }
 
     const outputDir = await this.etlExportService.pickOutputDirectory();
     if (!outputDir) {
       this.log('ETL generation cancelled — no output folder was selected.', 'warning');
-      return false;
-    }
-
-    const packages = this.buildPackagesForOutputs(outputs);
-    if (packages === null) {
       return false;
     }
 
@@ -907,11 +920,11 @@ export class WaitlistStateService {
     }
 
     if (!this.etlExportService.isFileSystemAccessSupported()) {
-      this.log('Folder selection is not supported in this browser. Use Chrome or Edge.', 'error');
+      this.log(this.etlExportService.folderExportBlockedMessage(), 'error');
       return false;
     }
 
-    const rootDir = await this.etlExportService.pickOutputDirectory();
+    const rootDir = await this.etlExportService.pickEtlSourceDirectory();
     if (!rootDir) {
       this.log('Package generation cancelled — no folder was selected.', 'warning');
       return false;

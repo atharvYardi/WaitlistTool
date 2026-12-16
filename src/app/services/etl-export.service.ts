@@ -36,6 +36,54 @@ export class EtlExportService {
     return typeof window !== 'undefined' && 'showDirectoryPicker' in window;
   }
 
+  /** Browsers only expose folder pickers in Chrome/Edge on HTTPS or http://localhost — not on http://VM-IP. */
+  folderExportBlockedMessage(): string {
+    if (this.isFileSystemAccessSupported()) {
+      return '';
+    }
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      return (
+        'Saving directly to a folder is blocked over HTTP on an IP address (browser security). ' +
+        'The app will download a ZIP instead. For folder pick, use HTTPS on IIS or open http://localhost on this server.'
+      );
+    }
+    return 'Folder selection is not supported in this browser. Use Chrome or Edge to save ETL files.';
+  }
+
+  async downloadOutputsAsZip(
+    outputs: PropertyEtlOutput[],
+    packages?: { propertyCode: string; fileName: string; content: string }[]
+  ): Promise<string> {
+    const { default: JSZip } = await import('jszip');
+    const zip = new JSZip();
+
+    for (const output of outputs) {
+      const folder = zip.folder(sanitizeFolderName(output.propertyCode));
+      if (!folder) continue;
+      for (const file of output.files) {
+        folder.file(file.filename, file.content);
+      }
+      const pkg = packages?.find(p => p.propertyCode === output.propertyCode);
+      if (pkg) {
+        folder.file(pkg.fileName, pkg.content);
+      }
+    }
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    const fileName = `Waitlist_ETL_${stamp}.zip`;
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    return fileName;
+  }
+
   async pickOutputDirectory(): Promise<BrowserDirectoryHandle | null> {
     const picker = (window as unknown as {
       showDirectoryPicker?: (options?: { mode?: 'readwrite' | 'read' }) => Promise<BrowserDirectoryHandle>;
